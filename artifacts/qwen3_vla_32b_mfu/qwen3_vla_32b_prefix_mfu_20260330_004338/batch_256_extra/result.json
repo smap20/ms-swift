@@ -1,0 +1,29 @@
+{
+  "mode": "prefix_forward",
+  "model_dir": "/mnt/starvla_workspace/checkpoints/Qwen3-VL-32B-Instruct",
+  "batch_size": 256,
+  "seq_len": 206,
+  "tp_size": 8,
+  "torch_dtype": "bfloat16",
+  "vlm_attention_mode": "bidirectional",
+  "warmup_iters": 1,
+  "measure_iters": 3,
+  "timings_s": [
+    15.615003923187032,
+    15.58881004806608,
+    15.586824273923412
+  ],
+  "avg_time_s": 15.596879415058842,
+  "samples_per_second": 16.41353973364897,
+  "tokens_per_second": 3381.1891851316877,
+  "peak_memory_gib": 46.890625,
+  "device_name": "NVIDIA A800-SXM4-80GB",
+  "peak_flops_per_gpu": 312000000000000.0,
+  "estimated_flops_per_iter": 3314101992292352.0,
+  "estimated_mfu": 0.08513018443862637,
+  "output_shape": [
+    206,
+    256,
+    5120
+  ]
+}

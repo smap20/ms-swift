@@ -1,0 +1,42 @@
+{
+  "label": "production_rerun_after_qwen3_vl_norm_patch",
+  "model_dir": "/mnt/starvla_workspace/checkpoints/Qwen3-VL-4B-Instruct",
+  "seed": 1234,
+  "prompt": "pick up the blue block",
+  "num_images": 3,
+  "image_size": 224,
+  "save_dir": "/mnt/ms-swift_workspace/ms-swift/artifacts/qwen3_vla_parity/production_rerun_after_qwen3_vl_norm_patch_20260329_151850",
+  "prefix_shape": [
+    1,
+    206,
+    2560
+  ],
+  "prefix_stats": {
+    "mean_abs": 0.048897884786129,
+    "p95_abs": 0.125,
+    "p99_abs": 0.17578125,
+    "max_abs": 3.25,
+    "raw_max_rel": 28125000.0,
+    "max_rel_ref_ge_0.001": 127.0,
+    "max_rel_ref_ge_0.01": 38.65656661987305,
+    "max_rel_ref_ge_0.1": 3.733944892883301,
+    "max_rel_ref_ge_1.0": 0.6197916865348816
+  },
+  "action_shape": [
+    1,
+    50,
+    32
+  ],
+  "num_inference_steps": 1,
+  "action_stats": {
+    "mean_abs": 0.7916232943534851,
+    "p95_abs": 2.0640602111816406,
+    "p99_abs": 2.8438282012939453,
+    "max_abs": 3.90625,
+    "raw_max_rel": 303.4032287597656,
+    "max_rel_ref_ge_0.001": 303.4032287597656,
+    "max_rel_ref_ge_0.01": 80.01868438720703,
+    "max_rel_ref_ge_0.1": 21.464799880981445,
+    "max_rel_ref_ge_1.0": 2.381915807723999
+  }
+}

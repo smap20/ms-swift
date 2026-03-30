@@ -237,6 +237,7 @@ class MLLMTemplateType:
     idefics3 = 'idefics3'
     pixtral = 'pixtral'
     paligemma = 'paligemma'
+    vla = 'vla'
     phi3_vision = 'phi3_vision'
     phi4_multimodal = 'phi4_multimodal'
     florence = 'florence'

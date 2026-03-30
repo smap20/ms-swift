@@ -23,3 +23,7 @@ whl:
 .PHONY: clean
 clean:
 	rm -rf  $(WHL_BUILD_DIR) $(DOC_BUILD_DIR)
+
+.PHONY: setup-shared-env
+setup-shared-env:
+	bash scripts/setup_shared_env.sh

@@ -1,0 +1,54 @@
+{
+  "label": "prefix_fused_qkv_eager_attention_fused_mlp_smoke",
+  "model_dir": "/mnt/starvla_workspace/checkpoints/Qwen3-VL-4B-Instruct",
+  "seed": 1234,
+  "prompt": "pick up the blue block",
+  "num_images": 3,
+  "image_size": 224,
+  "vlm_attention_mode": "bidirectional",
+  "num_layers_total": 36,
+  "num_layers_run": 2,
+  "save_dir": "/mnt/ms-swift_workspace/ms-swift/artifacts/qwen3_vla_parity/prefix_fused_qkv_eager_attention_fused_mlp_smoke_20260329_124307",
+  "input_embed_shape": [
+    1,
+    206,
+    2560
+  ],
+  "input_embed_stats": {
+    "mean_abs": 0.0,
+    "p95_abs": 0.0,
+    "p99_abs": 0.0,
+    "max_abs": 0.0,
+    "raw_max_rel": 0.0,
+    "max_rel_ref_ge_0.001": 0.0,
+    "max_rel_ref_ge_0.01": 0.0,
+    "max_rel_ref_ge_0.1": 0.0,
+    "max_rel_ref_ge_1.0": 0.0
+  },
+  "layers": [
+    {
+      "layer": 0,
+      "mean_abs": 0.15591955184936523,
+      "p95_abs": 0.5546875,
+      "p99_abs": 1.1328125,
+      "max_abs": 5.4375,
+      "raw_max_rel": 128125000.0,
+      "max_rel_ref_ge_0.001": 1581.7142333984375,
+      "max_rel_ref_ge_0.01": 217.90475463867188,
+      "max_rel_ref_ge_0.1": 29.579832077026367,
+      "max_rel_ref_ge_1.0": 3.362318754196167
+    },
+    {
+      "layer": 1,
+      "mean_abs": 0.27805086970329285,
+      "p95_abs": 0.875,
+      "p99_abs": 1.3828125,
+      "max_abs": 9.6875,
+      "raw_max_rel": 170312496.0,
+      "max_rel_ref_ge_0.001": 1318.787841796875,
+      "max_rel_ref_ge_0.01": 224.0,
+      "max_rel_ref_ge_0.1": 29.770492553710938,
+      "max_rel_ref_ge_1.0": 2.8840579986572266
+    }
+  ]
+}

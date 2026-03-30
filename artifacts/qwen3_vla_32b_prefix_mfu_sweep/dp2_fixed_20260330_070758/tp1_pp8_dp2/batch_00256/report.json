@@ -1,0 +1,36 @@
+{
+  "batch_size": 256,
+  "local_returncode": 0,
+  "remote_returncode": 0,
+  "local_log": "/mnt/ms-swift_workspace/ms-swift/artifacts/qwen3_vla_32b_prefix_mfu_sweep/dp2_fixed_20260330_070758/tp1_pp8_dp2/batch_00256/local.log",
+  "remote_log": "poke-a800-2:/tmp/vla_pp_prefix_mfu_sweep_20260330_070758/tp1_pp8_dp2/batch_00256/remote.log",
+  "remote_result": "poke-a800-2:/tmp/vla_pp_prefix_mfu_sweep_20260330_070758/tp1_pp8_dp2/batch_00256/result.json",
+  "timed_out": false,
+  "success": true,
+  "result": {
+    "mode": "prefix_forward_pp",
+    "model_dir": "/mnt/starvla_workspace/checkpoints/Qwen3-VL-32B-Instruct",
+    "batch_size": 256,
+    "global_batch_size": 512,
+    "seq_len": 206,
+    "tp_size": 1,
+    "pp_size": 8,
+    "dp_size": 2,
+    "torch_dtype": "bfloat16",
+    "warmup_iters": 1,
+    "measure_iters": 2,
+    "timings_s": [
+      28.886244649998844,
+      28.61881865095347
+    ],
+    "avg_time_s": 28.752531650476158,
+    "global_samples_per_second": 17.807127602675678,
+    "global_tokens_per_second": 3668.2682861511894,
+    "peak_memory_gib": 44.271484375,
+    "device_name": "NVIDIA A800-SXM4-80GB",
+    "peak_flops_per_gpu": 312000000000000.0,
+    "estimated_flops_per_iter": 6628203984584704.0,
+    "estimated_mfu": 0.04617907172181083,
+    "output_shape": null
+  }
+}

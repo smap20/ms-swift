@@ -1,5 +1,6 @@
 # Copyright (c) ModelScope Contributors. All rights reserved.
 import megatron.core
+import os
 import re
 import torch
 import torch.distributed as dist
@@ -15,6 +16,7 @@ from megatron.core.transformer.utils import make_sharded_tensors_for_checkpoint,
 from packaging import version
 from peft.tuners.lora import Linear as LoraLinear
 from peft.utils.other import ModulesToSaveWrapper
+from pathlib import Path
 from torch import nn
 from typing import Optional, Tuple
 
@@ -25,6 +27,21 @@ from swift.utils import (activate_parameters, deep_getattr, find_layers, freeze_
 mcore_013 = version.parse(megatron.core.__version__) >= version.parse('0.13.0rc0')
 
 logger = get_logger()
+_pp_debug_dump_counter = 0
+
+
+def _maybe_dump_pp_tensor(kind: str, tensor: Optional[torch.Tensor]) -> None:
+    global _pp_debug_dump_counter
+    dump_dir = os.environ.get('SWIFT_DEBUG_PP_DUMP_DIR')
+    if not dump_dir or tensor is None or not torch.is_tensor(tensor):
+        return
+    if tensor.dtype == torch.int64 and tensor.numel() == 3:
+        return
+    rank = dist.get_rank() if dist.is_initialized() else 0
+    path = Path(dump_dir).expanduser().resolve()
+    path.mkdir(parents=True, exist_ok=True)
+    torch.save(tensor.detach().cpu(), path / f'rank{rank}_{kind}_{_pp_debug_dump_counter}.pt')
+    _pp_debug_dump_counter += 1
 
 
 def find_all_linears(model, extra_layers=None):
@@ -297,10 +314,15 @@ def copy_ref_adapter_weight(model, ref_adapter_name: str):
 def forward_step_helper(args, model, inputs, dtype=None):
     config = model.config
     if mpu.is_pipeline_first_stage():
-        micro_batch_size = 1  # use qkv_format 'thd'
-        if not args.padding_free:
-            micro_batch_size = args.micro_batch_size
-        seq_length = inputs['position_ids'].shape[-1]
+        decoder_input = inputs.get('decoder_input')
+        if decoder_input is not None:
+            seq_length = decoder_input.shape[0]
+            micro_batch_size = decoder_input.shape[1]
+        else:
+            micro_batch_size = 1  # use qkv_format 'thd'
+            if not args.padding_free:
+                micro_batch_size = args.micro_batch_size
+            seq_length = inputs['position_ids'].shape[-1]
         if config.sequence_parallel:
             seq_length //= mpu.get_tensor_model_parallel_world_size()
         recv_shape_buffer = torch.tensor([seq_length, micro_batch_size, config.hidden_size],
@@ -317,9 +339,15 @@ def forward_step_helper(args, model, inputs, dtype=None):
         dtype = dtype or config.params_dtype
         recv_buffer = torch.empty(shape, device=torch.cuda.current_device(), dtype=dtype)
         recv_from_prev_pipeline_rank_(recv_buffer)
+        _maybe_dump_pp_tensor('recv', recv_buffer)
         model.set_input_tensor(recv_buffer)
     output_tensor = model(**inputs)
+    if mpu.is_pipeline_last_stage():
+        _maybe_dump_pp_tensor('out', output_tensor)
     if not mpu.is_pipeline_last_stage():
+        if output_tensor is not None and not output_tensor.is_contiguous():
+            output_tensor = output_tensor.contiguous()
+        _maybe_dump_pp_tensor('send', output_tensor)
         send_to_next_pipeline_rank(output_tensor)
         output_tensor = None
 

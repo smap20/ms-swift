@@ -27,6 +27,11 @@ ROUTE_MAPPING: Dict[str, str] = {
 }
 
 
+def _print_help(route_mapping: Dict[str, str]) -> None:
+    commands = ', '.join(route_mapping.keys())
+    print(f'Usage: swift <command> [args]\n\nAvailable commands: {commands}')
+
+
 def use_torchrun() -> bool:
     nproc_per_node = os.getenv('NPROC_PER_NODE')
     nnodes = os.getenv('NNODES')
@@ -83,7 +88,16 @@ def get_torchrun_args() -> Optional[List[str]]:
 def cli_main(route_mapping: Optional[Dict[str, str]] = None, is_megatron: bool = False) -> None:
     route_mapping = route_mapping or ROUTE_MAPPING
     argv = sys.argv[1:]
+    if not argv or argv[0] in {'-h', '--help', 'help'}:
+        _print_help(route_mapping)
+        return
+
     method_name = argv[0].replace('_', '-')
+    if method_name not in route_mapping:
+        print(f"Unknown command '{method_name}'.", file=sys.stderr)
+        _print_help(route_mapping)
+        sys.exit(2)
+
     argv = argv[1:]
     file_path = importlib.util.find_spec(route_mapping[method_name]).origin
     torchrun_args = get_torchrun_args()

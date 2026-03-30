@@ -197,7 +197,7 @@ class BaseMegatronTrainer(ABC):
         args = self.args
         if mcore_016:
             from megatron.core.optimizer import AdamOptimizerConfig, SGDOptimizerConfig
-            if args.optimizer == 'adam' or 'muon' in args.optimizer:
+            if args.optimizer in {'adam', 'lion'} or 'muon' in args.optimizer:
                 # TODO(deyuf): Muon needs both adam + muon but get() only receive one config
                 # So for now we keep using adam config that's back compat with old way
                 config_cls = AdamOptimizerConfig
@@ -220,7 +220,13 @@ class BaseMegatronTrainer(ABC):
             param_groups_context = nullcontext()
         with param_groups_context:
 
-            if 'muon' not in config.optimizer:
+            if config.optimizer == 'lion':
+                from swift.megatron.utils import get_megatron_lion_optimizer
+                optimizer = get_megatron_lion_optimizer(
+                    config,
+                    self.wrapped_models,
+                )
+            elif 'muon' not in config.optimizer:
                 # If the user is asking for a non-zero embedding init std, skip weight decay for embeddings
                 # to avoid embeddings from shrinking to zero as recommended in https://arxiv.org/abs/2312.16903
                 # default_skip_embedding_weight_decay=args.embedding_init_method_std is not None,

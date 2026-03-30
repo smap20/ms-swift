@@ -9,6 +9,7 @@ from megatron.core.models.gpt import gpt_model
 from megatron.core.packed_seq_params import PackedSeqParams
 from megatron.core.utils import WrappedTensor, deprecate_inference_params, make_viewless_tensor
 from PIL import Image
+from torch import nn
 from typing import List, Optional, Union
 
 from swift.megatron.utils import split_cp_inputs
@@ -30,6 +31,23 @@ except ImportError:
 
 if HAVE_TE:
     from megatron.core.extensions.transformer_engine import te_checkpoint
+
+
+class Qwen3VLRMSNorm(nn.Module):
+
+    def __init__(self, config, hidden_size: int, eps: float = 1e-6):
+        super().__init__()
+        self.config = config
+        self.variance_epsilon = eps
+        self.weight = nn.Parameter(torch.ones(hidden_size))
+
+    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
+        input_dtype = hidden_states.dtype
+        hidden_states = hidden_states.to(torch.float32)
+        variance = hidden_states.pow(2).mean(-1, keepdim=True)
+        hidden_states = hidden_states * torch.rsqrt(variance + self.variance_epsilon)
+        hidden_states = self.weight.to(device=hidden_states.device, dtype=hidden_states.dtype) * hidden_states
+        return hidden_states.to(input_dtype)
 
 
 class Qwen3Omni_Vit(HuggingFaceModule):
@@ -483,6 +501,40 @@ class Qwen3VL_Vit(HuggingFaceModule):
 
 class Qwen3VLLoader(MegatronModelLoader):
 
+    @staticmethod
+    def _resolve_norm_device(config, weight_device: torch.device) -> torch.device:
+        if weight_device.type == 'cpu' and not getattr(config, 'use_cpu_initialization',
+                                                       False) and torch.cuda.is_available():
+            return torch.device('cuda', torch.cuda.current_device())
+        return weight_device
+
+    @staticmethod
+    def _replace_norm_module(parent: nn.Module, name: str, config) -> None:
+        norm = getattr(parent, name, None)
+        if norm is None or not hasattr(norm, 'weight'):
+            return
+        eps = getattr(norm, 'variance_epsilon', None) or getattr(norm, 'eps', None) or config.layernorm_epsilon
+        hidden_size = norm.weight.shape[0]
+        target_device = Qwen3VLLoader._resolve_norm_device(config, norm.weight.device)
+        new_norm = Qwen3VLRMSNorm(config, hidden_size, eps=eps).to(device=target_device, dtype=norm.weight.dtype)
+        with torch.no_grad():
+            new_norm.weight.copy_(norm.weight.to(device=target_device, dtype=norm.weight.dtype))
+        setattr(parent, name, new_norm)
+
+    @classmethod
+    def _patch_qwen3_vl_norms(cls, gpt_model) -> None:
+        decoder = getattr(gpt_model, 'decoder', None)
+        if decoder is None:
+            return
+        for layer in decoder.layers:
+            cls._replace_norm_module(layer, 'input_layernorm', gpt_model.config)
+            cls._replace_norm_module(layer, 'pre_mlp_layernorm', gpt_model.config)
+            self_attention = getattr(layer, 'self_attention', None)
+            if self_attention is not None:
+                cls._replace_norm_module(self_attention, 'q_layernorm', gpt_model.config)
+                cls._replace_norm_module(self_attention, 'k_layernorm', gpt_model.config)
+        cls._replace_norm_module(decoder, 'final_layernorm', gpt_model.config)
+
     def _patch_transformer_block(self):
         if hasattr(gpt_model, 'OriginTransformerBlock'):
             return
@@ -492,6 +544,27 @@ class Qwen3VLLoader(MegatronModelLoader):
     def __init__(self, args, hf_config):
         super().__init__(args, hf_config)
         self._patch_transformer_block()
+
+    def _use_python_qwen3_vl_rmsnorm(self) -> bool:
+        if self.config.normalization != 'RMSNorm':
+            return False
+        return not bool(getattr(self.args, 'vla_use_optimized_rmsnorm', False))
+
+    def build_model(
+        self,
+        pre_process=True,
+        post_process=True,
+        vp_stage: Optional[int] = None,
+    ):
+        model = super().build_model(pre_process=pre_process, post_process=post_process, vp_stage=vp_stage)
+        if self._use_python_qwen3_vl_rmsnorm():
+            language_model = getattr(model, 'language_model', None)
+            if language_model is not None:
+                self._patch_qwen3_vl_norms(language_model)
+            action_expert = getattr(model, 'action_expert', None)
+            if action_expert is not None:
+                self._patch_qwen3_vl_norms(action_expert)
+        return model
 
 
 register_megatron_model(

@@ -1,6 +1,7 @@
 # Copyright (c) ModelScope Contributors. All rights reserved.
 
 from .convert_utils import test_convert_precision
+from .lion_optimizer import Lion, get_megatron_lion_optimizer, initialize_lion_state
 from .megatron_lm_utils import (disable_forward_pre_hook, enable_forward_pre_hook, get_optimizer_param_scheduler,
                                 init_persistent_async_worker, initialize_megatron, initialize_tp_communicators,
                                 load_mcore_checkpoint, maybe_finalize_async_save, save_mcore_checkpoint,

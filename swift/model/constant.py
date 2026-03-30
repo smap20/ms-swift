@@ -237,6 +237,7 @@ class MLLMModelType:
     florence = 'florence'
     idefics3 = 'idefics3'
     paligemma = 'paligemma'
+    vla = 'vla'
     molmo = 'molmo'
     molmoe = 'molmoe'
     pixtral = 'pixtral'

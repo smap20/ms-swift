@@ -1,4 +1,5 @@
 # Copyright (c) ModelScope Contributors. All rights reserved.
+import copy
 import re
 import torch.nn.functional as F
 from dataclasses import dataclass, fields
@@ -564,7 +565,14 @@ def _check_padding_free(args, config):
 
 
 def get_mcore_model_config(args, hf_config):
-    kwargs = convert_hf_config(hf_config)
+    if getattr(hf_config, 'model_type', None) == 'vla':
+        if getattr(hf_config, 'base_model_type', None) != 'qwen3_vl':
+            raise NotImplementedError('Megatron VLA currently only supports Qwen3-VL-backed checkpoints.')
+        from transformers.models.qwen3_vl import Qwen3VLConfig
+        base_hf_config = Qwen3VLConfig.from_dict(copy.deepcopy(hf_config.base_model_config))
+        kwargs = convert_hf_config(base_hf_config)
+    else:
+        kwargs = convert_hf_config(hf_config)
     for f in fields(MegatronModelConfig):
         key, value = f.name, getattr(args, f.name, None)
         if value is None or isinstance(value, (list, tuple)) and len(value) == 0:

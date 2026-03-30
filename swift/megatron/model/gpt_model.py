@@ -112,7 +112,8 @@ class GPTModel(McoreGPTModel):
                     del self.decoder.layers[i].self_attention.rotary_pos_emb
         self.attention_scaling = 1.
         new_inv_freq, self.attention_scaling = get_rope_inv_freq(config)
-        self.rotary_pos_emb.inv_freq = new_inv_freq.to(self.rotary_pos_emb.inv_freq.device)
+        self.rotary_pos_emb.inv_freq = new_inv_freq.to(
+            device=self.rotary_pos_emb.inv_freq.device, dtype=config.params_dtype)
         self.args = config.args
         if self.args.task_type == 'seq_cls' and self.post_process:
             self.output_layer = OutputLayerLinear(
